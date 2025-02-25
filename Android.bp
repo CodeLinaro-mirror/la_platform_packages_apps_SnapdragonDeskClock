@@ -4,12 +4,13 @@ package {
 }
 
 android_app {
-    name: "DeskClock",
+    name: "SnapdragonDeskClock",
     resource_dirs: ["res"],
     sdk_version: "current",
     target_sdk_version: "30",
     overrides: [
         "AlarmClock",
+        "DeskClock",
     ],
     srcs: [
         "src/**/*.kt",
@@ -34,6 +35,5 @@ android_app {
         "androidx.gridlayout_gridlayout",
         "androidx.recyclerview_recyclerview",
     ],
-
     aaptflags: ["--legacy"],
 }

@@ -5,7 +5,10 @@ package {
 }
 
 android_test {
-    name: "DeskClockTests",
+    name: "SnapdragonDeskClockTests",
+    overrides: [
+        "DeskClockTests",
+    ],
     libs: [
         "android.test.runner.stubs.system",
         "android.test.base.stubs.system",
