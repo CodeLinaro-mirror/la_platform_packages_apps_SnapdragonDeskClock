@@ -20,6 +20,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.content.Intent
+import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -136,6 +137,8 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
 
         setContentView(R.layout.desk_clock)
         mSnackbarAnchor = findViewById(R.id.content)
+
+        checkPermissions();
 
         // Configure the toolbar.
         val toolbar: Toolbar = findViewById(R.id.toolbar) as Toolbar
@@ -402,6 +405,13 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
         }
     }
 
+    private fun checkPermissions() {
+        if (checkSelfPermission(PERMISSION_POWER_OFF_ALARM)
+                != PERMISSION_GRANTED) {
+            requestPermissions(arrayOf<String>(PERMISSION_POWER_OFF_ALARM), CODE_FOR_ALARM_PERMISSION);
+        }
+    }
+
     /**
      * Configure the [.mFragmentTabPager] and [.mTabLayout] to display UiDataModel's
      * selected tab.
@@ -616,5 +626,9 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
                 updateFab(FabContainer.FAB_AND_BUTTONS_IMMEDIATE)
             }
         }
+    }
+    companion object {
+        private const val PERMISSION_POWER_OFF_ALARM = "org.codeaurora.permission.POWER_OFF_ALARM";
+        private const val CODE_FOR_ALARM_PERMISSION = 1;
     }
 }
