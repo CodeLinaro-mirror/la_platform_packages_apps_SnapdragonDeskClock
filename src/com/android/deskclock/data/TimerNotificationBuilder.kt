@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 package com.android.deskclock.data
@@ -160,9 +164,14 @@ internal class TimerNotificationBuilder {
                 .putExtra(TimerService.EXTRA_TIMER_ID, timer.id)
                 .putExtra(Events.EXTRA_EVENT_LABEL, R.string.label_notification)
 
+        val upcomingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT
+        }
         val pendingShowApp: PendingIntent =
-                PendingIntent.getService(context, REQUEST_CODE_UPCOMING, showApp,
-                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT)
+                PendingIntent.getService(context, REQUEST_CODE_UPCOMING, showApp, upcomingFlags)
 
         val notification: Builder = Builder(
                 context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID)
@@ -207,9 +216,15 @@ internal class TimerNotificationBuilder {
             val remainingTime = timer.remainingTime
             if (timer.isRunning && remainingTime > MINUTE_IN_MILLIS) {
                 // Schedule a callback to update the time-sensitive information of the running timer
+                val updateFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT or
+                        PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT
+                }
                 val pi: PendingIntent =
-                        PendingIntent.getService(context, REQUEST_CODE_UPCOMING, updateNotification,
-                        PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT)
+                        PendingIntent.getService(context, REQUEST_CODE_UPCOMING,
+                            updateNotification, updateFlags)
 
                 val nextMinuteChange: Long = remainingTime % MINUTE_IN_MILLIS
                 val triggerTime: Long = SystemClock.elapsedRealtime() + nextMinuteChange
@@ -362,9 +377,14 @@ internal class TimerNotificationBuilder {
                 .putExtra(TimerService.EXTRA_TIMER_ID, timer.id)
                 .putExtra(Events.EXTRA_EVENT_LABEL, R.string.label_notification)
 
+        val missingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT or
+                PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT
+        }
         val pendingShowApp: PendingIntent =
-                PendingIntent.getService(context, REQUEST_CODE_MISSING, showApp,
-                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT)
+                PendingIntent.getService(context, REQUEST_CODE_MISSING, showApp, missingFlags)
 
         val notification: Builder = Builder(
                 context, TIMER_MODEL_NOTIFICATION_CHANNEL_ID)
