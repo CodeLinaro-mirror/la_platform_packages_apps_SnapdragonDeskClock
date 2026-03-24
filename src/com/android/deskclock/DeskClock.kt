@@ -12,16 +12,23 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 package com.android.deskclock
 
+import android.Manifest
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.view.KeyEvent
@@ -32,6 +39,8 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.widget.Toolbar
 import androidx.fragment.app.Fragment
@@ -406,9 +415,85 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
     }
 
     private fun checkPermissions() {
-        if (checkSelfPermission(PERMISSION_POWER_OFF_ALARM)
-                != PERMISSION_GRANTED) {
-            requestPermissions(arrayOf<String>(PERMISSION_POWER_OFF_ALARM), CODE_FOR_ALARM_PERMISSION);
+        val permissionsToRequest = mutableListOf<String>()
+        val requestCodes = mutableListOf<Int>()
+
+        // Check power off alarm permission
+        if (!hasPermission(PERMISSION_POWER_OFF_ALARM)) {
+            permissionsToRequest.add(PERMISSION_POWER_OFF_ALARM)
+            requestCodes.add(CODE_FOR_ALARM_PERMISSION)
+        }
+
+        // Check notification permission (Android 13+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestCodes.add(REQUEST_CODE_POST_NOTIFICATIONS)
+        }
+
+        // Check READ_PHONE_STATE permission (for detecting phone calls during alarms)
+        if (!hasPermission(Manifest.permission.READ_PHONE_STATE)) {
+            permissionsToRequest.add(Manifest.permission.READ_PHONE_STATE)
+            requestCodes.add(REQUEST_CODE_READ_PHONE_STATE)
+        }
+
+        // Request all missing permissions at once
+        if (permissionsToRequest.isNotEmpty()) {
+            requestMultiplePermissions(permissionsToRequest, requestCodes)
+        }
+    }
+
+    /**
+     * Helper function to check if a permission is granted
+     */
+    private fun hasPermission(permission: String): Boolean {
+        return when (permission) {
+            PERMISSION_POWER_OFF_ALARM -> checkSelfPermission(permission) == PERMISSION_GRANTED
+            else -> ContextCompat.checkSelfPermission(this, permission) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    /**
+     * Request multiple permissions efficiently
+     */
+    private fun requestMultiplePermissions(permissions: List<String>, requestCodes: List<Int>) {
+        // For simplicity, we'll still request them individually since they have different request codes
+        // In a more advanced implementation, you could batch permissions with the same handling logic
+        permissions.forEachIndexed { index, permission ->
+            if (permission == PERMISSION_POWER_OFF_ALARM) {
+                requestPermissions(arrayOf(permission), requestCodes[index])
+            } else {
+                ActivityCompat.requestPermissions(this, arrayOf(permission), requestCodes[index])
+            }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
+        when (requestCode) {
+            CODE_FOR_ALARM_PERMISSION -> {
+                // Handle power off alarm permission
+                if (grantResults.isNotEmpty() &&
+                    grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    LogUtils.i("Power off alarm permission granted")
+                }
+            }
+            REQUEST_CODE_POST_NOTIFICATIONS -> {
+                if (grantResults.isNotEmpty() &&
+                    grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    LogUtils.i("Notification permission granted")
+                } else {
+                    // Permission denied, show explanation
+                    val snackbar = createSnackbar(R.string.notification_permission_denied)
+                    SnackbarManager.show(snackbar)
+                }
+            }
         }
     }
 
@@ -628,7 +713,9 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
         }
     }
     companion object {
-        private const val PERMISSION_POWER_OFF_ALARM = "org.codeaurora.permission.POWER_OFF_ALARM";
-        private const val CODE_FOR_ALARM_PERMISSION = 1;
+        private const val PERMISSION_POWER_OFF_ALARM = "org.codeaurora.permission.POWER_OFF_ALARM"
+        private const val CODE_FOR_ALARM_PERMISSION = 1
+        private const val REQUEST_CODE_POST_NOTIFICATIONS = 2
+        private const val REQUEST_CODE_READ_PHONE_STATE = 3
     }
 }

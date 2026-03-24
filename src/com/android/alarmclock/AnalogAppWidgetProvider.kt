@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 package com.android.alarmclock
 
@@ -21,6 +25,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.widget.RemoteViews
 
 import com.android.deskclock.DeskClock
@@ -55,7 +60,12 @@ class AnalogAppWidgetProvider : AppWidgetProvider() {
             // Tapping on the widget opens the app (if not on the lock screen).
             if (Utils.isWidgetClickable(wm, widgetId)) {
                 val openApp = Intent(context, DeskClock::class.java)
-                val pi: PendingIntent = PendingIntent.getActivity(context, 0, openApp, 0)
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    0
+                }
+                val pi: PendingIntent = PendingIntent.getActivity(context, 0, openApp, flags)
                 widget.setOnClickPendingIntent(R.id.analog_appwidget, pi)
             }
             wm.updateAppWidget(widgetId, widget)
