@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 package com.android.deskclock.alarms
@@ -141,8 +145,13 @@ object AlarmNotifications {
                 AlarmStateManager.ALARM_DELETE_TAG, instance,
                 InstancesColumns.HIDE_NOTIFICATION_STATE)
         val id = instance.hashCode()
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         builder.setDeleteIntent(PendingIntent.getService(context, id,
-                hideIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                hideIntent, flags))
 
         // Setup up dismiss action
         val dismissIntent: Intent = AlarmStateManager.createStateChangeIntent(context,
@@ -150,12 +159,12 @@ object AlarmNotifications {
         builder.addAction(R.drawable.ic_alarm_off_24dp,
                 context.getString(R.string.alarm_alert_dismiss_text),
                 PendingIntent.getService(context, id,
-                        dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                        dismissIntent, flags))
 
         // Setup content action if instance is owned by alarm
         val viewAlarmIntent: Intent = createViewAlarmIntent(context, instance)
         builder.setContentIntent(PendingIntent.getActivity(context, id,
-                viewAlarmIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                viewAlarmIntent, flags))
 
         val nm: NotificationManagerCompat = NotificationManagerCompat.from(context)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -202,15 +211,20 @@ object AlarmNotifications {
         val dismissIntent: Intent = AlarmStateManager.createStateChangeIntent(context,
                 AlarmStateManager.ALARM_DISMISS_TAG, instance, InstancesColumns.PREDISMISSED_STATE)
         val id = instance.hashCode()
+        val dismissFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         builder.addAction(R.drawable.ic_alarm_off_24dp,
                 context.getString(R.string.alarm_alert_dismiss_text),
                 PendingIntent.getService(context, id,
-                        dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                        dismissIntent, dismissFlags))
 
         // Setup content action if instance is owned by alarm
         val viewAlarmIntent: Intent = createViewAlarmIntent(context, instance)
         builder.setContentIntent(PendingIntent.getActivity(context, id,
-                viewAlarmIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                viewAlarmIntent, dismissFlags))
 
         val nm: NotificationManagerCompat = NotificationManagerCompat.from(context)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -407,15 +421,20 @@ object AlarmNotifications {
         val dismissIntent: Intent = AlarmStateManager.createStateChangeIntent(context,
                 AlarmStateManager.ALARM_DISMISS_TAG, instance, InstancesColumns.DISMISSED_STATE)
         val id = instance.hashCode()
+        val snoozeFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         builder.addAction(R.drawable.ic_alarm_off_24dp,
                 context.getString(R.string.alarm_alert_dismiss_text),
                 PendingIntent.getService(context, id,
-                        dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                        dismissIntent, snoozeFlags))
 
         // Setup content action if instance is owned by alarm
         val viewAlarmIntent: Intent = createViewAlarmIntent(context, instance)
         builder.setContentIntent(PendingIntent.getActivity(context, id,
-                viewAlarmIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                viewAlarmIntent, snoozeFlags))
 
         val nm: NotificationManagerCompat = NotificationManagerCompat.from(context)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -466,8 +485,13 @@ object AlarmNotifications {
         // Setup dismiss intent
         val dismissIntent: Intent = AlarmStateManager.createStateChangeIntent(context,
                 AlarmStateManager.ALARM_DISMISS_TAG, instance, InstancesColumns.DISMISSED_STATE)
+        val missedFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         builder.setDeleteIntent(PendingIntent.getService(context, id,
-                dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                dismissIntent, missedFlags))
 
         // Setup content intent
         val showAndDismiss: Intent = AlarmInstance.createIntent(context,
@@ -475,7 +499,7 @@ object AlarmNotifications {
         showAndDismiss.putExtra(EXTRA_NOTIFICATION_ID, id)
         showAndDismiss.setAction(AlarmStateManager.SHOW_AND_DISMISS_ALARM_ACTION)
         builder.setContentIntent(PendingIntent.getBroadcast(context, id,
-                showAndDismiss, PendingIntent.FLAG_UPDATE_CURRENT))
+                showAndDismiss, missedFlags))
 
         val nm: NotificationManagerCompat = NotificationManagerCompat.from(context)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -514,8 +538,13 @@ object AlarmNotifications {
         val snoozeIntent: Intent = AlarmStateManager.createStateChangeIntent(service,
                 AlarmStateManager.ALARM_SNOOZE_TAG, instance, InstancesColumns.SNOOZE_STATE)
         snoozeIntent.putExtra(AlarmStateManager.FROM_NOTIFICATION_EXTRA, true)
+        val firingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
         val snoozePendingIntent: PendingIntent = PendingIntent.getService(service,
-                ALARM_FIRING_NOTIFICATION_ID, snoozeIntent, PendingIntent.FLAG_UPDATE_CURRENT)
+                ALARM_FIRING_NOTIFICATION_ID, snoozeIntent, firingFlags)
         notification.addAction(R.drawable.ic_snooze_24dp,
                 resources.getString(R.string.alarm_alert_snooze_text), snoozePendingIntent)
 
@@ -524,7 +553,7 @@ object AlarmNotifications {
                 AlarmStateManager.ALARM_DISMISS_TAG, instance, InstancesColumns.DISMISSED_STATE)
         dismissIntent.putExtra(AlarmStateManager.FROM_NOTIFICATION_EXTRA, true)
         val dismissPendingIntent: PendingIntent = PendingIntent.getService(service,
-                ALARM_FIRING_NOTIFICATION_ID, dismissIntent, PendingIntent.FLAG_UPDATE_CURRENT)
+                ALARM_FIRING_NOTIFICATION_ID, dismissIntent, firingFlags)
         notification.addAction(R.drawable.ic_alarm_off_24dp,
                 resources.getString(R.string.alarm_alert_dismiss_text),
                 dismissPendingIntent)
@@ -533,7 +562,7 @@ object AlarmNotifications {
         val contentIntent: Intent = AlarmInstance.createIntent(service, AlarmActivity::class.java,
                 instance.mId)
         notification.setContentIntent(PendingIntent.getActivity(service,
-                ALARM_FIRING_NOTIFICATION_ID, contentIntent, PendingIntent.FLAG_UPDATE_CURRENT))
+                ALARM_FIRING_NOTIFICATION_ID, contentIntent, firingFlags))
 
         // Setup fullscreen intent
         val fullScreenIntent: Intent =
@@ -543,12 +572,22 @@ object AlarmNotifications {
         fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_NO_USER_ACTION)
         notification.setFullScreenIntent(PendingIntent.getActivity(service,
-                ALARM_FIRING_NOTIFICATION_ID, fullScreenIntent, PendingIntent.FLAG_UPDATE_CURRENT),
+                ALARM_FIRING_NOTIFICATION_ID, fullScreenIntent, firingFlags),
                 true)
         notification.setPriority(NotificationCompat.PRIORITY_MAX)
 
         clearNotification(service, instance)
-        service.startForeground(ALARM_FIRING_NOTIFICATION_ID, notification.build())
+
+        // Start foreground with appropriate service type for Android 14+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            service.startForeground(
+                ALARM_FIRING_NOTIFICATION_ID,
+                notification.build(),
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+            )
+        } else {
+            service.startForeground(ALARM_FIRING_NOTIFICATION_ID, notification.build())
+        }
     }
 
     @JvmStatic

@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 package com.android.deskclock
@@ -593,8 +597,24 @@ class AsyncRingtonePlayer(private val mContext: Context) {
          * @return `true` iff the device is currently in a telephone call
          */
         private fun isInTelephoneCall(context: Context): Boolean {
-            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            return tm.callState != TelephonyManager.CALL_STATE_IDLE
+            // Check if we have READ_PHONE_STATE permission
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                if (context.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    // If we don't have permission, assume not in a call
+                    LOGGER.w("READ_PHONE_STATE permission not granted, assuming not in call")
+                    return false
+                }
+            }
+
+            try {
+                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                return tm.callState != TelephonyManager.CALL_STATE_IDLE
+            } catch (e: SecurityException) {
+                // If we still get a SecurityException, log it and assume not in a call
+                LOGGER.e("SecurityException when checking call state", e)
+                return false
+            }
         }
 
         /**

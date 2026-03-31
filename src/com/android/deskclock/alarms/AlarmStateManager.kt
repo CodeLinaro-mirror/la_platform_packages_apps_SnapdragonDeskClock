@@ -12,6 +12,10 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 package com.android.deskclock.alarms
@@ -118,9 +122,14 @@ class AlarmStateManager : BroadcastReceiver() {
                     createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, newState)
             // Treat alarm state change as high priority, use foreground broadcasts
             stateChangeIntent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
             val pendingIntent: PendingIntent =
                     PendingIntent.getService(context, instance.hashCode(),
-                    stateChangeIntent, PendingIntent.FLAG_UPDATE_CURRENT)
+                    stateChangeIntent, pendingIntentFlags)
 
             val am: AlarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
             if (Utils.isMOrLater) {
@@ -135,10 +144,15 @@ class AlarmStateManager : BroadcastReceiver() {
             LogUtils.v("Canceling instance " + instance.mId + " timers")
 
             // Create a PendingIntent that will match any one set for this instance
+            val cancelFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_NO_CREATE
+            }
             val pendingIntent: PendingIntent? =
                     PendingIntent.getService(context, instance.hashCode(),
                     createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, null),
-                    PendingIntent.FLAG_NO_CREATE)
+                    cancelFlags)
 
             pendingIntent?.let {
                 val am: AlarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
@@ -286,7 +300,12 @@ class AlarmStateManager : BroadcastReceiver() {
 
             val alarmManager: AlarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
 
-            val flags = if (nextAlarm == null) PendingIntent.FLAG_NO_CREATE else 0
+            val baseFlags = if (nextAlarm == null) PendingIntent.FLAG_NO_CREATE else 0
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                baseFlags or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                baseFlags
+            }
             val operation: PendingIntent? = PendingIntent.getBroadcast(context, 0 /* requestCode */,
                     createIndicatorIntent(context), flags)
 
@@ -295,10 +314,15 @@ class AlarmStateManager : BroadcastReceiver() {
                 val alarmTime: Long = nextAlarm.alarmTime.timeInMillis
 
                 // Create an intent that can be used to show or edit details of the next alarm.
+                val viewIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                }
                 val viewIntent: PendingIntent =
                         PendingIntent.getActivity(context, nextAlarm.hashCode(),
                         AlarmNotifications.createViewAlarmIntent(context, nextAlarm),
-                        PendingIntent.FLAG_UPDATE_CURRENT)
+                        viewIntentFlags)
 
                 val info = AlarmClockInfo(alarmTime, viewIntent)
                 Utils.updateNextAlarm(alarmManager, info, operation!!)

@@ -12,6 +12,10 @@
  * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
  * License for the specific language governing permissions and limitations under
  * the License.
+ *
+ * Changes from Qualcomm Technologies, Inc. are provided under the following license:
+ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 package com.android.alarmclock
 
@@ -22,6 +26,7 @@ import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_NO_CREATE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.appwidget.AppWidgetManager
+import android.os.Build
 import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
 import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
 import android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
@@ -185,8 +190,13 @@ class DigitalAppWidgetProvider : AppWidgetProvider() {
         val nextDay = Utils.getNextDay(Date(), zones)
 
         // Schedule the next day-change callback; at least one city is displayed.
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        } else {
+            FLAG_UPDATE_CURRENT
+        }
         val pi: PendingIntent =
-                PendingIntent.getBroadcast(context, 0, DAY_CHANGE_INTENT, FLAG_UPDATE_CURRENT)
+                PendingIntent.getBroadcast(context, 0, DAY_CHANGE_INTENT, flags)
         getAlarmManager(context).setExact(AlarmManager.RTC, nextDay.time, pi)
     }
 
@@ -325,7 +335,12 @@ class DigitalAppWidgetProvider : AppWidgetProvider() {
             // Tapping on the widget opens the app (if not on the lock screen).
             if (Utils.isWidgetClickable(wm, widgetId)) {
                 val openApp = Intent(context, DeskClock::class.java)
-                val pi: PendingIntent = PendingIntent.getActivity(context, 0, openApp, 0)
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    0
+                }
+                val pi: PendingIntent = PendingIntent.getActivity(context, 0, openApp, flags)
                 rv.setOnClickPendingIntent(R.id.digital_widget, pi)
             }
 
@@ -389,7 +404,12 @@ class DigitalAppWidgetProvider : AppWidgetProvider() {
                 // Tapping on the widget opens the city selection activity (if not on the lock screen).
                 if (Utils.isWidgetClickable(wm, widgetId)) {
                     val selectCity = Intent(context, CitySelectionActivity::class.java)
-                    val pi: PendingIntent = PendingIntent.getActivity(context, 0, selectCity, 0)
+                    val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        PendingIntent.FLAG_MUTABLE
+                    } else {
+                        0
+                    }
+                    val pi: PendingIntent = PendingIntent.getActivity(context, 0, selectCity, flags)
                     rv.setPendingIntentTemplate(R.id.world_city_list, pi)
                 }
             }

@@ -7,7 +7,6 @@ android_app {
     name: "SnapdragonDeskClock",
     resource_dirs: ["res"],
     sdk_version: "current",
-    target_sdk_version: "30",
     overrides: [
         "AlarmClock",
         "DeskClock",
