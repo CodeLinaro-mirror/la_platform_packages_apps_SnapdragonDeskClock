@@ -134,6 +134,9 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
     /** `true` when a settings change necessitates recreating this activity.  */
     private var mRecreateActivity = false
 
+    /** `true` when POWER_OFF_ALARM permission needs to be requested after standard permissions. */
+    private var mPendingPowerOffAlarmPermission = false
+
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
 
@@ -455,17 +458,31 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
     }
 
     /**
-     * Request multiple permissions efficiently
+     * Request multiple permissions efficiently.
+     *
+     * All standard dangerous permissions (POST_NOTIFICATIONS, READ_PHONE_STATE, etc.) are batched
+     * into a single [ActivityCompat.requestPermissions] call so that Android shows each dialog in
+     * sequence without dropping any requests. The non-standard POWER_OFF_ALARM permission is
+     * requested afterwards, once the standard-permission dialog flow has completed, to avoid the
+     * "only the first requestPermissions call is honoured" problem.
      */
     private fun requestMultiplePermissions(permissions: List<String>, requestCodes: List<Int>) {
-        // For simplicity, we'll still request them individually since they have different request codes
-        // In a more advanced implementation, you could batch permissions with the same handling logic
-        permissions.forEachIndexed { index, permission ->
-            if (permission == PERMISSION_POWER_OFF_ALARM) {
-                requestPermissions(arrayOf(permission), requestCodes[index])
-            } else {
-                ActivityCompat.requestPermissions(this, arrayOf(permission), requestCodes[index])
-            }
+        val standardPermissions = permissions.filter { it != PERMISSION_POWER_OFF_ALARM }
+
+        // Remember whether POWER_OFF_ALARM must be requested after the standard flow finishes.
+        mPendingPowerOffAlarmPermission = permissions.contains(PERMISSION_POWER_OFF_ALARM)
+
+        if (standardPermissions.isNotEmpty()) {
+            // One call for all standard permissions – Android presents them as a sequential flow.
+            ActivityCompat.requestPermissions(
+                this,
+                standardPermissions.toTypedArray(),
+                REQUEST_CODE_STANDARD_PERMISSIONS
+            )
+        } else if (mPendingPowerOffAlarmPermission) {
+            // No standard permissions needed; request POWER_OFF_ALARM directly.
+            mPendingPowerOffAlarmPermission = false
+            requestPermissions(arrayOf(PERMISSION_POWER_OFF_ALARM), CODE_FOR_ALARM_PERMISSION)
         }
     }
 
@@ -477,21 +494,35 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
         when (requestCode) {
+            REQUEST_CODE_STANDARD_PERMISSIONS -> {
+                // Handle each standard permission result individually.
+                permissions.forEachIndexed { index, permission ->
+                    val granted = grantResults.getOrNull(index) == PackageManager.PERMISSION_GRANTED
+                    when (permission) {
+                        Manifest.permission.POST_NOTIFICATIONS -> {
+                            if (granted) {
+                                LogUtils.i("Notification permission granted")
+                            } else {
+                                val snackbar = createSnackbar(R.string.notification_permission_denied)
+                                SnackbarManager.show(snackbar)
+                            }
+                        }
+                        Manifest.permission.READ_PHONE_STATE -> {
+                            LogUtils.i("READ_PHONE_STATE permission ${if (granted) "granted" else "denied"}")
+                        }
+                    }
+                }
+                // Now that the standard-permission dialog flow is complete, request
+                // POWER_OFF_ALARM if it was deferred.
+                if (mPendingPowerOffAlarmPermission) {
+                    mPendingPowerOffAlarmPermission = false
+                    requestPermissions(arrayOf(PERMISSION_POWER_OFF_ALARM), CODE_FOR_ALARM_PERMISSION)
+                }
+            }
             CODE_FOR_ALARM_PERMISSION -> {
-                // Handle power off alarm permission
                 if (grantResults.isNotEmpty() &&
                     grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     LogUtils.i("Power off alarm permission granted")
-                }
-            }
-            REQUEST_CODE_POST_NOTIFICATIONS -> {
-                if (grantResults.isNotEmpty() &&
-                    grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    LogUtils.i("Notification permission granted")
-                } else {
-                    // Permission denied, show explanation
-                    val snackbar = createSnackbar(R.string.notification_permission_denied)
-                    SnackbarManager.show(snackbar)
                 }
             }
         }
@@ -717,5 +748,6 @@ class DeskClock : BaseActivity(), FabContainer, AlarmLabelDialogHandler {
         private const val CODE_FOR_ALARM_PERMISSION = 1
         private const val REQUEST_CODE_POST_NOTIFICATIONS = 2
         private const val REQUEST_CODE_READ_PHONE_STATE = 3
+        private const val REQUEST_CODE_STANDARD_PERMISSIONS = 4
     }
 }
