@@ -63,7 +63,7 @@ class TimerItem @JvmOverloads constructor(
         super.onFinishInflate()
         mLabelView = findViewById<View>(R.id.timer_label) as TextView
         mResetAddButton = findViewById<View>(R.id.reset_add) as Button
-        mCircleView = findViewById<View>(R.id.timer_time) as TimerCircleView
+        mCircleView = findViewById<View>(R.id.timer_time) as? TimerCircleView
         mTimerText = findViewById<View>(R.id.timer_time_text) as TextView
         mTimerTextController = TimerTextController(mTimerText)
 
